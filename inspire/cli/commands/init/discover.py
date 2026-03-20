@@ -597,6 +597,7 @@ def _resolve_credentials_interactive(
     *,
     cli_username: str | None,
     cli_base_url: str | None,
+    allow_config_username: bool = True,
     allow_config_password: bool = False,
 ) -> tuple[str, str, str, bool]:
     """Resolve base_url, username, and password, prompting when missing."""
@@ -616,7 +617,7 @@ def _resolve_credentials_interactive(
 
     # --- username ---
     username = (cli_username or "").strip()
-    if not username:
+    if not username and allow_config_username:
         cfg_username = str(getattr(config, "username", "") or "").strip()
         if cfg_username:
             username = cfg_username
@@ -803,7 +804,11 @@ def _resolve_discover_runtime(
             config,
             cli_username=cli_username,
             cli_base_url=cli_base_url,
-            allow_config_password=True,
+            allow_config_username=bool(cli_username),
+            # CLI overrides force an interactive login path; do not silently
+            # reuse a config-derived password because the caller may be fixing
+            # stale credentials while updating the username or base URL.
+            allow_config_password=False,
         )
         prompted_credentials = (username, password, base_url)
         click.echo("Logging in...")
